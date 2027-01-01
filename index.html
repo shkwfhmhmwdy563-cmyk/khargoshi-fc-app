@@ -7,59 +7,81 @@
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <section id="vkPlayerFilterBox" class="vk-filter-box" dir="rtl">
-    <div class="vk-filter-controls">
-      <input
-        type="search"
-        id="vkPlayerSearchInput"
-        placeholder="جستجو با نام یا شماره پیراهن..."
-        autocomplete="off"
-      />
-      <button type="button" id="vkFilterReadyBtn" aria-pressed="false">
-        فقط آماده‌ها
-      </button>
-      <button type="button" id="vkResetFilterBtn">
-        همه
-      </button>
-    </div>
-    <div id="vkFilterCount" class="vk-filter-count" aria-live="polite"></div>
-  </section>
+  <header class="vk-header">
+    <h1>Varzesh-khargoshi46</h1>
+    <p>Hormoz-United • حالت آفلاین و محلی</p>
+    <nav class="vk-tabs" role="tablist">
+      <button type="button" class="vk-tab active" data-tab="players">بازیکنان</button>
+      <button type="button" class="vk-tab" data-tab="lineup">ترکیب</button>
+      <button type="button" class="vk-tab" data-tab="chat">چت تیمی</button>
+    </nav>
+  </header>
 
-  <section id="vkLineupExtrasBox" class="vk-extras-box" dir="rtl">
-    <div class="vk-extras-row">
-      <label for="vkGkInput">دروازه‌بان (GK)</label>
-      <input
-        type="text"
-        id="vkGkInput"
-        list="playersDatalist"
-        placeholder="مثلاً: امیر ۱"
-        autocomplete="off"
-      />
-    </div>
+  <main class="vk-main">
+    <!-- تب ۱: بازیکنان -->
+    <section id="tab-players" class="vk-panel active">
+      <div id="vkPlayerFilterBox" class="vk-filter-box">
+        <div class="vk-filter-controls">
+          <input
+            type="search"
+            id="vkPlayerSearchInput"
+            placeholder="جستجو با نام یا شماره پیراهن..."
+            autocomplete="off"
+          />
+          <button type="button" id="vkFilterReadyBtn" aria-pressed="false">فقط آماده‌ها</button>
+          <button type="button" id="vkResetFilterBtn">همه</button>
+        </div>
+        <div id="vkFilterCount" class="vk-filter-count" aria-live="polite"></div>
+      </div>
 
-    <div class="vk-extras-row">
-      <label for="vkCaptainInput">کاپیتان (C)</label>
-      <input
-        type="text"
-        id="vkCaptainInput"
-        list="playersDatalist"
-        placeholder="مثلاً: حسین ۱۰"
-        autocomplete="off"
-      />
-    </div>
+      <form id="addPlayerForm" class="vk-inline-form">
+        <input type="text" id="playerNameInput" placeholder="نام بازیکن" required />
+        <input type="text" id="playerNumberInput" placeholder="شماره" required />
+        <select id="playerStatusInput">
+          <option value="ready">آماده</option>
+          <option value="injured">مصدوم</option>
+          <option value="absent">غایب</option>
+        </select>
+        <button type="submit">افزودن</button>
+      </form>
 
-    <div class="vk-extras-row">
-      <label for="vkSubsInput">تعویض‌های اضطراری / ذخیره</label>
-      <textarea
-        id="vkSubsInput"
-        rows="2"
-        placeholder="مثلاً: علی ۷، رضا ۱۱، مهدی ۴"
-      ></textarea>
-    </div>
+      <ul id="playersList" class="vk-players-list"></ul>
+    </section>
 
-    <button type="button" id="vkCopyFullLineupBtn">کپی ترکیب کامل</button>
-    <span id="vkCopyStatus" aria-live="polite"></span>
-  </section>
+    <!-- تب ۲: ترکیب -->
+    <section id="tab-lineup" class="vk-panel">
+      <div class="vk-card">
+        <label for="lineupOutput">ترکیب اصلی</label>
+        <textarea id="lineupOutput" rows="5" placeholder="ترکیب اصلی را اینجا بنویس یا انتخاب کن..."></textarea>
+      </div>
+
+      <div id="vkLineupExtrasBox" class="vk-extras-box">
+        <div class="vk-extras-row">
+          <label for="vkGkInput">دروازه‌بان (GK)</label>
+          <input type="text" id="vkGkInput" placeholder="مثلاً: امیر ۱" autocomplete="off" />
+        </div>
+        <div class="vk-extras-row">
+          <label for="vkCaptainInput">کاپیتان (C)</label>
+          <input type="text" id="vkCaptainInput" placeholder="مثلاً: حسین ۱۰" autocomplete="off" />
+        </div>
+        <div class="vk-extras-row">
+          <label for="vkSubsInput">تعویض‌های اضطراری / ذخیره</label>
+          <textarea id="vkSubsInput" rows="2" placeholder="مثلاً: علی ۷، رضا ۱۱، مهدی ۴"></textarea>
+        </div>
+        <button type="button" id="vkCopyFullLineupBtn">کپی ترکیب کامل</button>
+        <span id="vkCopyStatus" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <!-- تب ۳: چت تیمی (محلی / قابل اتصال به Firebase) -->
+    <section id="tab-chat" class="vk-panel">
+      <div id="chatMessages" class="vk-chat-box"></div>
+      <form id="chatForm" class="vk-inline-form">
+        <input type="text" id="chatInput" placeholder="پیام هماهنگی تیم..." required />
+        <button type="submit">ارسال</button>
+      </form>
+    </section>
+  </main>
 
   <script src="./app.js"></script>
 </body>
