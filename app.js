@@ -61,7 +61,7 @@
     if (!list) return;
     const players = loadJSON(PLAYERS_KEY, defaultPlayers);
     list.innerHTML = "";
-    players.forEach((p, idx) => {
+    players.forEach((p) => {
       const li = document.createElement("li");
       li.className = "vk-player-item";
       li.dataset.status = p.status;
@@ -238,10 +238,19 @@
     renderChat();
   }
 
+  function registerSW() {
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  }
+
   initTabs();
   renderPlayers();
   initAddPlayer();
   initFilter();
   initLineupAndExtras();
   initChat();
+  registerSW();
 })();
