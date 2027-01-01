@@ -1,349 +1,71 @@
-:root {
-  --bg: #0b0d10;
-  --surface: #14181f;
-  --surface-2: #1c222c;
-  --border: #2a3240;
-  --text: #f3f4f6;
-  --muted: #9ca3af;
-  --accent: #dc2626;
-  --accent-hover: #b91c1c;
-  --ok-bg: #14532d;
-  --ok-text: #dcfce7;
-  --warn-bg: #7f1d1d;
-  --warn-text: #fee2e2;
-  --radius: 14px;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html,
 body {
   margin: 0;
-  padding: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: system-ui, -apple-system, "Vazirmatn", "Tahoma", sans-serif;
-  line-height: 1.5;
-  -webkit-tap-highlight-color: transparent;
+  padding: 14px;
+  font-family: system-ui, -apple-system, sans-serif;
+  background: #0f1115;
+  color: #f3f4f6;
 }
 
-/* هدر و تب‌ها */
-.app-header {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  background: rgba(11, 13, 16, 0.92);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--border);
-  padding: 12px 14px 10px;
-}
-
-.app-header h1 {
-  margin: 0 0 10px;
-  font-size: 1.15rem;
-  font-weight: 800;
-  text-align: center;
-  letter-spacing: 0.3px;
-}
-
-.tabs {
+.vk-filter-box,
+.vk-extras-box {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.tab-btn {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  padding: 9px 10px;
-  border-radius: 999px;
-  font-size: 0.9rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.tab-btn.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-}
-
-/* کانتینر و پنل‌ها */
-.container {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 14px 14px 68px;
-}
-
-.tab-panel {
-  display: none;
-}
-
-.tab-panel.active {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  gap: 10px;
+  margin: 12px 0;
   padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
 }
 
-/* فرم‌ها و ورودی‌ها */
-form {
+.vk-filter-controls {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-input,
-select,
-button {
-  font: inherit;
+.vk-extras-row {
+  display: grid;
+  gap: 6px;
 }
 
-input[type="text"],
-input[type="number"],
-input[type="search"],
-select {
+#vkPlayerSearchInput,
+.vk-extras-box input,
+.vk-extras-box textarea {
   width: 100%;
-  background: var(--surface-2);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  box-sizing: border-box;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.25);
+  color: inherit;
+  font-family: inherit;
+}
+
+#vkPlayerSearchInput {
+  flex: 1 1 180px;
+  min-width: 0;
+  width: auto;
+}
+
+.vk-filter-controls button,
+#vkCopyFullLineupBtn {
   padding: 10px 12px;
-  outline: none;
-}
-
-input:focus,
-select:focus {
-  border-color: var(--accent);
-}
-
-button {
-  border: 0;
-  border-radius: 10px;
-  padding: 10px 14px;
-  background: var(--accent);
-  color: #fff;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font-family: inherit;
   font-weight: 700;
   cursor: pointer;
 }
 
-button:hover:not(:disabled) {
-  background: var(--accent-hover);
-}
-
-button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-button.secondary {
-  background: var(--surface-2);
-  color: var(--text);
-  border: 1px solid var(--border);
-}
-
-/* بخش بازیکنان */
-.roster-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 10px 0;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-
-.chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.chip-btn {
-  padding: 5px 10px;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  background: var(--surface-2);
-  color: var(--text);
-  border: 1px solid var(--border);
-}
-
-.chip-btn.active {
-  background: var(--accent);
-  border-color: var(--accent);
+#vkFilterReadyBtn[aria-pressed="true"] {
+  background: #dc2626;
+  border-color: #dc2626;
   color: #fff;
 }
 
-#player-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.player-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 8px 10px;
-}
-
-.player-row span {
-  flex: 1;
-  min-width: 0;
-  font-size: 0.9rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.status-select {
-  width: auto;
-  min-width: 88px;
-  padding: 5px 8px;
-  border-radius: 8px;
-  font-size: 0.8rem;
-}
-
-.player-row button {
-  padding: 6px 10px;
-  font-size: 0.8rem;
-}
-
-/* بخش ترکیب */
-.lineup-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.lineup-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-#lineup-status {
+.vk-filter-count,
+#vkCopyStatus {
   font-size: 0.85rem;
-  color: var(--muted);
-}
-
-.pitch-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 10px;
-}
-
-.slot-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.slot-card label {
-  font-size: 0.82rem;
-  color: var(--muted);
-  font-weight: 700;
-}
-
-/* بخش چت تیم */
-.chat-box {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 55vh;
-  overflow-y: auto;
-}
-
-.chat-item {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 8px 10px;
-}
-
-.chat-item--mine {
-  border-right: 3px solid var(--accent);
-  background: #23171b;
-}
-
-.chat-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.78rem;
-  color: var(--muted);
-  margin-bottom: 4px;
-}
-
-.chat-meta strong {
-  color: var(--text);
-}
-
-.chat-item p {
-  margin: 0;
-  font-size: 0.92rem;
-  word-break: break-word;
-}
-
-/* اعلان و وضعیت شبکه */
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: 48px;
-  transform: translateX(-50%) translateY(16px);
-  background: #111827;
-  color: #fff;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 8px 16px;
-  font-size: 0.85rem;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease, transform 0.2s ease;
-  z-index: 60;
-}
-
-.toast.show {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-
-.net-badge {
-  position: fixed;
-  bottom: 10px;
-  left: 10px;
-  z-index: 50;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.net-badge[data-state="online"] {
-  background: var(--ok-bg);
-  color: var(--ok-text);
-}
-
-.net-badge[data-state="offline"] {
-  background: var(--warn-bg);
-  color: var(--warn-text);
+  opacity: 0.85;
 }
