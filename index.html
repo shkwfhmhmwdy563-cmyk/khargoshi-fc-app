@@ -5,13 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#dc2626" />
   <title>Varzesh-khargoshi46 - Hormoz-United</title>
-  <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <header class="vk-header">
     <h1>Varzesh-khargoshi46</h1>
-    <p>Hormoz-United • حالت آفلاین و محلی</p>
+    <p>Hormoz-United • <span id="vkSyncStatus">در حال اتصال...</span></p>
     <nav class="vk-tabs" role="tablist">
       <button type="button" class="vk-tab active" data-tab="players">بازیکنان</button>
       <button type="button" class="vk-tab" data-tab="lineup">ترکیب</button>
@@ -21,6 +20,7 @@
   </header>
 
   <main class="vk-main">
+    <!-- تب ۱: بازیکنان -->
     <section id="tab-players" class="vk-panel active">
       <div id="vkPlayerStats" class="vk-stats-bar" aria-live="polite"></div>
 
@@ -52,6 +52,7 @@
       <ul id="playersList" class="vk-players-list"></ul>
     </section>
 
+    <!-- تب ۲: ترکیب -->
     <section id="tab-lineup" class="vk-panel">
       <div class="vk-card">
         <label for="lineupOutput">ترکیب اصلی</label>
@@ -76,6 +77,7 @@
       </div>
     </section>
 
+    <!-- تب ۳: بازی و جام دوستی + پشتیبان‌گیری -->
     <section id="tab-match" class="vk-panel">
       <div class="vk-card">
         <div class="vk-extras-row">
@@ -99,7 +101,7 @@
       </div>
 
       <div class="vk-card">
-        <strong>پشتیبان‌گیری و مدیریت داده‌های محلی</strong>
+        <strong>پشتیبان‌گیری و مدیریت داده‌ها</strong>
         <div class="vk-filter-controls">
           <button type="button" id="vkExportJsonBtn">دانلود بکاپ JSON</button>
           <label class="vk-file-btn">
@@ -112,15 +114,19 @@
       </div>
     </section>
 
+    <!-- تب ۴: چت تیمی -->
     <section id="tab-chat" class="vk-panel">
       <div id="chatMessages" class="vk-chat-box"></div>
       <form id="chatForm" class="vk-inline-form">
+        <input type="text" id="chatSenderInput" placeholder="نام شما (اختیاری)" />
         <input type="text" id="chatInput" placeholder="پیام هماهنگی تیم..." required />
         <button type="submit">ارسال</button>
       </form>
     </section>
   </main>
 
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
