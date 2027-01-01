@@ -13,122 +13,265 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
+  apiKey: "AIzaSyBj-bVktz5vIputHkNMYVMrRzeAOD5Xtjk",
   authDomain: "hormoz-united.firebaseapp.com",
   projectId: "hormoz-united",
-  storageBucket: "hormoz-united.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  storageBucket: "hormoz-united.firebasestorage.app",
+  messagingSenderId: "309041153806",
+  appId: "1:309041153806:web:a3345a2a8416cf964d795f",
+  measurementId: "G-4JEBQKCHJR"
 };
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
-// --- ۱. مدیریت تب‌ها (حتماً اول اجرا شود تا چت و ترکیب قفل نشوند) ---
-const tabButtons = document.querySelectorAll("[data-tab]");
-const tabPanels = document.querySelectorAll("[data-panel]");
+// --- ابزار اعلان ---
+const toastEl = document.getElementById("toast");
+let toastTimer;
+function showToast(msg) {
+  if (!toastEl) return;
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+}
 
-function switchTab(tabName) {
-  tabButtons.forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.tab === tabName);
-  });
-  tabPanels.forEach((panel) => {
-    const isMatch = panel.dataset.panel === tabName;
-    panel.classList.toggle("active", isMatch);
-    panel.hidden = !isMatch;
-  });
+// --- ۱. تب‌ها ---
+const tabButtons = document.querySelectorAll(".tab-btn[data-tab]");
+const tabPanels = document.querySelectorAll(".tab-panel");
+
+function openTab(tabId) {
+  tabButtons.forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tabId));
+  tabPanels.forEach((panel) => panel.classList.toggle("active", panel.id === tabId));
 }
 
 tabButtons.forEach((btn) => {
-  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  btn.addEventListener("click", () => openTab(btn.dataset.tab));
 });
 
-// --- ۲. بازیکنان (players) ---
-const playerNameInput = document.getElementById("playerName");
-const playerPosInput = document.getElementById("playerPos");
-const addPlayerBtn = document.getElementById("addPlayerBtn");
-const playersList = document.getElementById("playersList");
-const playersCount = document.getElementById("playersCount");
+// --- ۲. بازیکنان ---
+const playerForm = document.getElementById("player-form");
+const playerNameInput = document.getElementById("player-name");
+const playerPosInput = document.getElementById("player-pos");
+const playerSearchInput = document.getElementById("player-search");
+const playerCountEl = document.getElementById("player-count");
+const posFiltersEl = document.getElementById("pos-filters");
+const playerListEl = document.getElementById("player-list");
 
-addPlayerBtn?.addEventListener("click", async () => {
+let allPlayers = [];
+let activePosFilter = "all";
+
+function renderPlayers() {
+  const q = (playerSearchInput?.value || "").trim().toLowerCase();
+  const filtered = allPlayers.filter((p) => {
+    const posMatch = activePosFilter === "all" || (p.pos || "").includes(activePosFilter);
+    const textMatch =
+      !q ||
+      (p.name || "").toLowerCase().includes(q) ||
+      (p.pos || "").toLowerCase().includes(q);
+    return posMatch && textMatch;
+  });
+
+  if (playerCountEl) playerCountEl.textContent = `تعداد بازیکنان: ${filtered.length}`;
+  if (!playerListEl) return;
+
+  const nodes = filtered.map((p) => {
+    const row = document.createElement("div");
+    row.className = "player-row";
+
+    const info = document.createElement("span");
+    info.textContent = `${p.name} — ${p.pos}`;
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.textContent = "حذف";
+    delBtn.addEventListener("click", async () => {
+      try {
+        await deleteDoc(doc(db, "players", p.id));
+        showToast("بازیکن حذف شد");
+      } catch (err) {
+        console.error(err);
+        showToast("خطا در حذف بازیکن");
+      }
+    });
+
+    row.append(info, delBtn);
+    return row;
+  });
+
+  playerListEl.replaceChildren(...nodes);
+}
+
+playerForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
   const name = (playerNameInput?.value || "").trim().slice(0, 60);
   const pos = (playerPosInput?.value || "").trim().slice(0, 40);
   if (!name || !pos) return;
 
-  addPlayerBtn.disabled = true;
+  const submitBtn = playerForm.querySelector('button[type="submit"]');
+  if (submitBtn) submitBtn.disabled = true;
+
   try {
     await addDoc(collection(db, "players"), {
       name,
       pos,
       createdAt: serverTimestamp()
     });
-    if (playerNameInput) playerNameInput.value = "";
-    if (playerPosInput) playerPosInput.value = "";
+    playerForm.reset();
+    showToast("بازیکن ثبت شد");
   } catch (err) {
-    console.error("خطای ثبت بازیکن:", err);
+    console.error(err);
+    showToast("ثبت بازیکن انجام نشد");
   } finally {
-    addPlayerBtn.disabled = false;
+    if (submitBtn) submitBtn.disabled = false;
   }
+});
+
+playerSearchInput?.addEventListener("input", renderPlayers);
+
+posFiltersEl?.addEventListener("click", (e) => {
+  const btn = e.target.closest(".chip-btn[data-pos]");
+  if (!btn) return;
+  activePosFilter = btn.dataset.pos;
+  posFiltersEl.querySelectorAll(".chip-btn").forEach((b) => b.classList.toggle("active", b === btn));
+  renderPlayers();
 });
 
 onSnapshot(
   query(collection(db, "players"), orderBy("createdAt", "desc")),
   (snap) => {
-    if (playersCount) playersCount.textContent = String(snap.size);
-    if (!playersList) return;
-
-    const items = snap.docs.map((d) => {
-      const data = d.data();
-      const li = document.createElement("li");
-      li.textContent = `${data.name || ""} — ${data.pos || ""}`;
-
-      const delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.textContent = "حذف";
-      delBtn.addEventListener("click", () => deleteDoc(doc(db, "players", d.id)));
-
-      li.append(" ", delBtn);
-      return li;
-    });
-    playersList.replaceChildren(...items);
+    allPlayers = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    renderPlayers();
   },
-  (err) => console.error("خطای خواندن بازیکنان:", err)
+  (err) => {
+    console.error(err);
+    showToast("خطا در دریافت لیست بازیکنان");
+  }
 );
 
-// --- ۳. ترکیب فعلی (lineups/current) ---
-const lineupSaveBtn = document.getElementById("saveLineupBtn");
-const lineupRef = doc(db, "lineups", "current");
+// --- ۳. ترکیب (lineups/current) ---
+const formationSelect = document.getElementById("formation-select");
+const saveLineupBtn = document.getElementById("save-lineup-btn");
+const copyLineupBtn = document.getElementById("copy-lineup-btn");
+const lineupStatusEl = document.getElementById("lineup-status");
+const pitchSlotsEl = document.getElementById("pitch-slots");
 
-lineupSaveBtn?.addEventListener("click", async () => {
-  const slots = {};
-  document.querySelectorAll("[data-slot]").forEach((el) => {
-    slots[el.dataset.slot] = (el.value || "").trim();
+const FORMATIONS = {
+  "futsal-5": ["دروازه‌بان", "عقب", "بال راست", "بال چپ", "راس"],
+  "field-7": ["دروازه‌بان", "دفاع راست", "دفاع وسط", "دفاع چپ", "هافبک راست", "هافبک چپ", "مهاجم"],
+  "field-11": [
+    "دروازه‌بان", "دفاع راست", "قلب دفاع ۱", "قلب دفاع ۲", "دفاع چپ",
+    "هافبک دفاعی", "هافبک راست", "هافبک چپ", "وینگر راست", "وینگر چپ", "مهاجم"
+  ]
+};
+
+let currentSlots = {};
+
+function updateLineupStatus() {
+  const roles = FORMATIONS[formationSelect?.value || "futsal-5"] || FORMATIONS["futsal-5"];
+  const filled = roles.filter((_, i) => (currentSlots[`slot_${i}`] || "").trim().length > 0).length;
+  if (lineupStatusEl) lineupStatusEl.textContent = `تکمیل ترکیب: ${filled}/${roles.length}`;
+}
+
+function renderPitchSlots() {
+  if (!pitchSlotsEl) return;
+  const mode = formationSelect?.value || "futsal-5";
+  const roles = FORMATIONS[mode] || FORMATIONS["futsal-5"];
+
+  const inputs = roles.map((role, i) => {
+    const key = `slot_${i}`;
+    const wrap = document.createElement("div");
+    wrap.className = "slot-card";
+
+    const label = document.createElement("label");
+    label.textContent = role;
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.placeholder = "نام بازیکن";
+    input.value = currentSlots[key] || "";
+    input.addEventListener("input", () => {
+      currentSlots[key] = input.value;
+      updateLineupStatus();
+    });
+
+    wrap.append(label, input);
+    return wrap;
   });
 
+  pitchSlotsEl.replaceChildren(...inputs);
+  updateLineupStatus();
+}
+
+formationSelect?.addEventListener("change", renderPitchSlots);
+
+const lineupDocRef = doc(db, "lineups", "current");
+
+onSnapshot(
+  lineupDocRef,
+  (snap) => {
+    if (snap.exists()) {
+      const data = snap.data();
+      if (data.formation && formationSelect) formationSelect.value = data.formation;
+      currentSlots = { ...(data.slots || {}) };
+    }
+    renderPitchSlots();
+  },
+  (err) => console.error(err)
+);
+
+saveLineupBtn?.addEventListener("click", async () => {
   try {
     await setDoc(
-      lineupRef,
-      { slots, updatedAt: serverTimestamp() },
+      lineupDocRef,
+      {
+        formation: formationSelect?.value || "futsal-5",
+        slots: currentSlots,
+        updatedAt: serverTimestamp()
+      },
       { merge: true }
     );
+    showToast("ترکیب ذخیره شد");
   } catch (err) {
-    console.error("خطای ذخیره ترکیب:", err);
+    console.error(err);
+    showToast("ذخیره ترکیب انجام نشد");
   }
 });
 
-// --- ۴. چت تیم با نام فرستنده (messages) ---
-const senderInput = document.getElementById("chatSender");
-const chatInput = document.getElementById("chatInput");
-const sendMessageBtn = document.getElementById("sendMessageBtn");
-const chatForm = document.getElementById("chatForm");
-const messagesList = document.getElementById("messagesList");
+copyLineupBtn?.addEventListener("click", async () => {
+  const roles = FORMATIONS[formationSelect?.value || "futsal-5"] || [];
+  const text = roles.map((role, i) => `${role}: ${currentSlots[`slot_${i}`] || "-"}`).join("\n");
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast("ترکیب کپی شد");
+  } catch {
+    showToast("کپی خودکار در این مرورگر ممکن نشد");
+  }
+});
+
+// --- ۴. چت تیم با نام فرستنده ---
+const chatMessagesEl = document.getElementById("chat-messages");
+const chatForm = document.getElementById("chat-form");
+const chatInput = document.getElementById("chat-input");
 
 const SENDER_KEY = "vk_sender";
-const savedSender = localStorage.getItem(SENDER_KEY) || "محمد محمودی";
-if (senderInput && !senderInput.value) senderInput.value = savedSender;
+let senderInput = document.getElementById("chat-sender");
 
-async function sendTeamMessage(event) {
-  event?.preventDefault();
+if (!senderInput && chatForm) {
+  senderInput = document.createElement("input");
+  senderInput.id = "chat-sender";
+  senderInput.type = "text";
+  senderInput.maxLength = 40;
+  senderInput.placeholder = "نام شما در چت";
+  chatForm.prepend(senderInput);
+}
+
+if (senderInput && !senderInput.value) {
+  senderInput.value = localStorage.getItem(SENDER_KEY) || "محمد محمودی";
+}
+
+chatForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
   const text = (chatInput?.value || "").trim().slice(0, 500);
   if (!text) return;
 
@@ -138,7 +281,9 @@ async function sendTeamMessage(event) {
       .slice(0, 40) || "بازیکن";
   localStorage.setItem(SENDER_KEY, sender);
 
-  if (sendMessageBtn) sendMessageBtn.disabled = true;
+  const submitBtn = chatForm.querySelector('button[type="submit"]');
+  if (submitBtn) submitBtn.disabled = true;
+
   try {
     await addDoc(collection(db, "messages"), {
       text,
@@ -147,35 +292,33 @@ async function sendTeamMessage(event) {
     });
     if (chatInput) chatInput.value = "";
   } catch (err) {
-    console.error("خطای ارسال پیام:", err);
+    console.error(err);
+    showToast("ارسال پیام انجام نشد");
   } finally {
-    if (sendMessageBtn) sendMessageBtn.disabled = false;
+    if (submitBtn) submitBtn.disabled = false;
   }
-}
-
-chatForm?.addEventListener("submit", sendTeamMessage);
-sendMessageBtn?.addEventListener("click", sendTeamMessage);
+});
 
 onSnapshot(
   query(collection(db, "messages"), orderBy("createdAt", "asc")),
   (snap) => {
-    if (!messagesList) return;
+    if (!chatMessagesEl) return;
     const rows = snap.docs.map((d) => {
       const msg = d.data();
       const row = document.createElement("div");
       row.className = "chat-item";
 
-      const senderEl = document.createElement("strong");
-      senderEl.textContent = msg.sender || "ناشناس";
+      const nameEl = document.createElement("strong");
+      nameEl.textContent = msg.sender || "ناشناس";
 
       const textEl = document.createElement("p");
       textEl.textContent = msg.text || "";
 
-      row.append(senderEl, textEl);
+      row.append(nameEl, textEl);
       return row;
     });
-    messagesList.replaceChildren(...rows);
-    messagesList.scrollTop = messagesList.scrollHeight;
+    chatMessagesEl.replaceChildren(...rows);
+    chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
   },
-  (err) => console.error("خطای خواندن پیام‌ها:", err)
+  (err) => console.error(err)
 );
