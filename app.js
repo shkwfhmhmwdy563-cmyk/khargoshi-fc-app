@@ -12,12 +12,12 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "REAL_API_KEY",
-  authDomain: "REAL_PROJECT_ID.firebaseapp.com",
-  projectId: "REAL_PROJECT_ID",
-  storageBucket: "REAL_PROJECT_ID.firebasestorage.app",
-  messagingSenderId: "REAL_SENDER_ID",
-  appId: "REAL_APP_ID"
+  apiKey: "AIzaSyBj-bVktz5vIputHkNMYVMrRzeAOD5Xtjk",
+  authDomain: "hormoz-united.firebaseapp.com",
+  projectId: "hormoz-united",
+  storageBucket: "hormoz-united.firebasestorage.app",
+  messagingSenderId: "309041153806",
+  appId: "1:309041153806:web:a3345a2a8416cf964d795f"
 };
 
 const app = initializeApp(firebaseConfig);
