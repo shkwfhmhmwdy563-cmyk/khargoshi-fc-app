@@ -1,132 +1,542 @@
-<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#dc2626" />
-  <title>Varzesh-khargoshi46 - Hormoz-United</title>
-  <link rel="stylesheet" href="./style.css" />
-</head>
-<body>
-  <header class="vk-header">
-    <h1>Varzesh-khargoshi46</h1>
-    <p>Hormoz-United • <span id="vkSyncStatus">در حال اتصال...</span></p>
-    <nav class="vk-tabs" role="tablist">
-      <button type="button" class="vk-tab active" data-tab="players">بازیکنان</button>
-      <button type="button" class="vk-tab" data-tab="lineup">ترکیب</button>
-      <button type="button" class="vk-tab" data-tab="match">جام دوستی و بازی</button>
-      <button type="button" class="vk-tab" data-tab="chat">چت تیمی</button>
-    </nav>
-  </header>
+(() => {
+  // تنظیمات پروژه Firebase خودت را اینجا بگذار
+  const FIREBASE_CONFIG = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT.firebaseapp.com",
+    databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+    projectId: "YOUR_PROJECT",
+    storageBucket: "YOUR_PROJECT.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+  };
 
-  <main class="vk-main">
-    <!-- تب ۱: بازیکنان -->
-    <section id="tab-players" class="vk-panel active">
-      <div id="vkPlayerStats" class="vk-stats-bar" aria-live="polite"></div>
+  const ROOM_PATH = "hormoz-united/v1";
 
-      <div id="vkPlayerFilterBox" class="vk-filter-box">
-        <div class="vk-filter-controls">
-          <input
-            type="search"
-            id="vkPlayerSearchInput"
-            placeholder="جستجو با نام یا شماره پیراهن..."
-            autocomplete="off"
-          />
-          <button type="button" id="vkFilterReadyBtn" aria-pressed="false">فقط آماده‌ها</button>
-          <button type="button" id="vkResetFilterBtn">همه</button>
-        </div>
-        <div id="vkFilterCount" class="vk-filter-count" aria-live="polite"></div>
-      </div>
+  const PLAYERS_KEY = "vk_hormoz_players_v1";
+  const LINEUP_KEY = "vk_hormoz_lineup_v1";
+  const EXTRAS_KEY = "vk_hormoz_lineup_extras_v1";
+  const FILTER_KEY = "vk_hormoz_player_filter_v1";
+  const CHAT_KEY = "vk_hormoz_chat_v1";
+  const MATCH_KEY = "vk_hormoz_match_v1";
 
-      <form id="addPlayerForm" class="vk-inline-form">
-        <input type="text" id="playerNameInput" placeholder="نام بازیکن" required />
-        <input type="text" id="playerNumberInput" placeholder="شماره" required />
-        <select id="playerStatusInput">
-          <option value="ready">آماده</option>
-          <option value="injured">مصدوم</option>
-          <option value="absent">غایب</option>
-        </select>
-        <button type="submit">افزودن</button>
-      </form>
+  const defaultPlayers = [
+    { name: "امیر", number: "1", status: "ready" },
+    { name: "حسین", number: "10", status: "ready" },
+    { name: "علی", number: "7", status: "ready" },
+    { name: "رضا", number: "11", status: "injured" },
+    { name: "مهدی", number: "4", status: "absent" }
+  ];
 
-      <ul id="playersList" class="vk-players-list"></ul>
-    </section>
+  const defaultMatch = {
+    tournament: "دومین دوره جام دوستی",
+    opponent: "",
+    venue: "زمین چمن مصنوعی خرگوشی",
+    schedule: ""
+  };
 
-    <!-- تب ۲: ترکیب -->
-    <section id="tab-lineup" class="vk-panel">
-      <div class="vk-card">
-        <label for="lineupOutput">ترکیب اصلی</label>
-        <textarea id="lineupOutput" rows="5" placeholder="ترکیب اصلی را اینجا بنویس یا انتخاب کن..."></textarea>
-      </div>
+  const filterState = { query: "", onlyReady: false };
 
-      <div id="vkLineupExtrasBox" class="vk-extras-box">
-        <div class="vk-extras-row">
-          <label for="vkGkInput">دروازه‌بان (GK)</label>
-          <input type="text" id="vkGkInput" placeholder="مثلاً: امیر ۱" autocomplete="off" />
-        </div>
-        <div class="vk-extras-row">
-          <label for="vkCaptainInput">کاپیتان (C)</label>
-          <input type="text" id="vkCaptainInput" placeholder="مثلاً: حسین ۱۰" autocomplete="off" />
-        </div>
-        <div class="vk-extras-row">
-          <label for="vkSubsInput">تعویض‌های اضطراری / ذخیره</label>
-          <textarea id="vkSubsInput" rows="2" placeholder="مثلاً: علی ۷، رضا ۱۱، مهدی ۴"></textarea>
-        </div>
-        <button type="button" id="vkCopyFullLineupBtn">کپی ترکیب کامل</button>
-        <span id="vkCopyStatus" aria-live="polite"></span>
-      </div>
-    </section>
+  let db = null;
+  let roomRef = null;
+  let isApplyingRemote = false;
 
-    <!-- تب ۳: بازی و جام دوستی + پشتیبان‌گیری -->
-    <section id="tab-match" class="vk-panel">
-      <div class="vk-card">
-        <div class="vk-extras-row">
-          <label for="matchTournamentInput">عنوان تورنمنت</label>
-          <input type="text" id="matchTournamentInput" placeholder="دومین دوره جام دوستی" />
-        </div>
-        <div class="vk-extras-row">
-          <label for="matchOpponentInput">تیم حریف</label>
-          <input type="text" id="matchOpponentInput" placeholder="مثلاً: ستارگان خرگوشی" />
-        </div>
-        <div class="vk-extras-row">
-          <label for="matchVenueInput">محل برگزاری</label>
-          <input type="text" id="matchVenueInput" placeholder="زمین چمن مصنوعی خرگوشی" />
-        </div>
-        <div class="vk-extras-row">
-          <label for="matchScheduleInput">تاریخ و ساعت</label>
-          <input type="text" id="matchScheduleInput" placeholder="مثلاً: جمعه ۱۸ دی - ساعت ۱۶:۰۰" />
-        </div>
-        <button type="button" id="vkCopyStoryBtn">کپی متن استوری Varzesh-khargoshi46</button>
-        <span id="vkStoryStatus" aria-live="polite"></span>
-      </div>
+  const state = {
+    players: loadJSON(PLAYERS_KEY, defaultPlayers),
+    lineup: loadJSON(LINEUP_KEY, ""),
+    extras: loadJSON(EXTRAS_KEY, { gk: "", captain: "", subs: "" }),
+    match: loadJSON(MATCH_KEY, defaultMatch),
+    chat: loadJSON(CHAT_KEY, [])
+  };
 
-      <div class="vk-card">
-        <strong>پشتیبان‌گیری و مدیریت داده‌ها</strong>
-        <div class="vk-filter-controls">
-          <button type="button" id="vkExportJsonBtn">دانلود بکاپ JSON</button>
-          <label class="vk-file-btn">
-            بازیابی JSON
-            <input type="file" id="vkImportJsonInput" accept="application/json,.json" hidden />
-          </label>
-          <button type="button" id="vkResetDataBtn" class="vk-danger-btn">ریست داده‌ها</button>
-        </div>
-        <span id="vkBackupStatus" aria-live="polite"></span>
-      </div>
-    </section>
+  function setSyncStatus(text) {
+    const el = document.getElementById("vkSyncStatus");
+    if (el) el.textContent = text;
+  }
 
-    <!-- تب ۴: چت تیمی -->
-    <section id="tab-chat" class="vk-panel">
-      <div id="chatMessages" class="vk-chat-box"></div>
-      <form id="chatForm" class="vk-inline-form">
-        <input type="text" id="chatSenderInput" placeholder="نام شما (اختیاری)" />
-        <input type="text" id="chatInput" placeholder="پیام هماهنگی تیم..." required />
-        <button type="submit">ارسال</button>
-      </form>
-    </section>
-  </main>
+  function normalizeDigits(str) {
+    return (str || "")
+      .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776))
+      .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))
+      .toLowerCase()
+      .trim();
+  }
 
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="./app.js"></script>
-</body>
-</html>
+  function loadJSON(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function saveJSON(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch (_) {}
+  }
+
+  function persistLocal() {
+    saveJSON(PLAYERS_KEY, state.players);
+    saveJSON(LINEUP_KEY, state.lineup);
+    saveJSON(EXTRAS_KEY, state.extras);
+    saveJSON(MATCH_KEY, state.match);
+    saveJSON(CHAT_KEY, state.chat);
+  }
+
+  function pushCloud(partial = null) {
+    persistLocal();
+    if (!roomRef || isApplyingRemote) return;
+    const payload = partial || {
+      players: state.players,
+      lineup: state.lineup,
+      extras: state.extras,
+      match: state.match,
+      chat: state.chat,
+      updatedAt: Date.now()
+    };
+    roomRef.update(payload).catch(() => setSyncStatus("خطا در همگام‌سازی"));
+  }
+
+  async function copyText(text) {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  }
+
+  function initTabs() {
+    const tabs = document.querySelectorAll(".vk-tab");
+    const panels = document.querySelectorAll(".vk-panel");
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const target = tab.dataset.tab;
+        tabs.forEach((t) => t.classList.toggle("active", t === tab));
+        panels.forEach((p) => p.classList.toggle("active", p.id === `tab-${target}`));
+      });
+    });
+  }
+
+  function statusLabel(status) {
+    if (status === "injured") return "مصدوم";
+    if (status === "absent") return "غایب";
+    return "آماده";
+  }
+
+  function renderStats(players) {
+    const box = document.getElementById("vkPlayerStats");
+    if (!box) return;
+    const ready = players.filter((p) => p.status === "ready").length;
+    const injured = players.filter((p) => p.status === "injured").length;
+    const absent = players.filter((p) => p.status === "absent").length;
+    box.innerHTML = `
+      <span class="vk-stat-chip">کل: ${players.length}</span>
+      <span class="vk-stat-chip">آماده: ${ready}</span>
+      <span class="vk-stat-chip">مصدوم: ${injured}</span>
+      <span class="vk-stat-chip">غایب: ${absent}</span>
+    `;
+  }
+
+  function renderPlayers() {
+    const list = document.getElementById("playersList");
+    if (!list) return;
+    renderStats(state.players);
+    list.innerHTML = "";
+
+    state.players.forEach((p, idx) => {
+      const li = document.createElement("li");
+      li.className = "vk-player-item";
+      li.dataset.status = p.status;
+
+      const info = document.createElement("span");
+      info.textContent = `#${p.number} - ${p.name} (${statusLabel(p.status)})`;
+
+      const actions = document.createElement("div");
+      actions.className = "vk-player-actions";
+
+      const statusBtn = document.createElement("button");
+      statusBtn.type = "button";
+      statusBtn.textContent = "تغییر وضعیت";
+      statusBtn.addEventListener("click", () => {
+        const order = ["ready", "injured", "absent"];
+        state.players[idx].status = order[(order.indexOf(p.status) + 1) % order.length];
+        renderPlayers();
+        applyPlayerFilter();
+        pushCloud({ players: state.players, updatedAt: Date.now() });
+      });
+
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.textContent = "ویرایش";
+      editBtn.addEventListener("click", () => {
+        const newName = prompt("نام جدید بازیکن:", p.name);
+        if (newName === null) return;
+        const newNumber = prompt("شماره جدید پیراهن:", p.number);
+        if (newNumber === null) return;
+        if (newName.trim()) state.players[idx].name = newName.trim();
+        if (newNumber.trim()) state.players[idx].number = newNumber.trim();
+        renderPlayers();
+        applyPlayerFilter();
+        pushCloud({ players: state.players, updatedAt: Date.now() });
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "vk-danger-btn";
+      delBtn.textContent = "حذف";
+      delBtn.addEventListener("click", () => {
+        state.players.splice(idx, 1);
+        renderPlayers();
+        applyPlayerFilter();
+        pushCloud({ players: state.players, updatedAt: Date.now() });
+      });
+
+      actions.append(statusBtn, editBtn, delBtn);
+      li.append(info, actions);
+      list.appendChild(li);
+    });
+  }
+
+  function initAddPlayer() {
+    const form = document.getElementById("addPlayerForm");
+    if (!form) return;
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("playerNameInput").value.trim();
+      const number = document.getElementById("playerNumberInput").value.trim();
+      const status = document.getElementById("playerStatusInput").value;
+      if (!name || !number) return;
+      state.players.push({ name, number, status });
+      form.reset();
+      renderPlayers();
+      applyPlayerFilter();
+      pushCloud({ players: state.players, updatedAt: Date.now() });
+    });
+  }
+
+  function applyPlayerFilter() {
+    const searchInput = document.getElementById("vkPlayerSearchInput");
+    const readyBtn = document.getElementById("vkFilterReadyBtn");
+    const countEl = document.getElementById("vkFilterCount");
+    const list = document.getElementById("playersList");
+    if (!list) return;
+
+    if (readyBtn) readyBtn.setAttribute("aria-pressed", String(filterState.onlyReady));
+    const items = Array.from(list.children);
+    const q = normalizeDigits(filterState.query);
+    let visible = 0;
+
+    items.forEach((item) => {
+      const text = normalizeDigits(item.textContent || "");
+      const isReady = item.dataset.status === "ready";
+      const show = (!q || text.includes(q)) && (!filterState.onlyReady || isReady);
+      item.style.display = show ? "" : "none";
+      if (show) visible += 1;
+    });
+
+    if (countEl) countEl.textContent = `نمایش ${visible} از ${items.length} بازیکن`;
+    if (searchInput && searchInput.value !== filterState.query) searchInput.value = filterState.query;
+  }
+
+  function initFilter() {
+    const saved = loadJSON(FILTER_KEY, filterState);
+    filterState.query = saved.query || "";
+    filterState.onlyReady = Boolean(saved.onlyReady);
+
+    const searchInput = document.getElementById("vkPlayerSearchInput");
+    const readyBtn = document.getElementById("vkFilterReadyBtn");
+    const resetBtn = document.getElementById("vkResetFilterBtn");
+
+    if (searchInput) {
+      searchInput.value = filterState.query;
+      searchInput.addEventListener("input", (e) => {
+        filterState.query = e.target.value || "";
+        saveJSON(FILTER_KEY, filterState);
+        applyPlayerFilter();
+      });
+    }
+    if (readyBtn) {
+      readyBtn.addEventListener("click", () => {
+        filterState.onlyReady = !filterState.onlyReady;
+        saveJSON(FILTER_KEY, filterState);
+        applyPlayerFilter();
+      });
+    }
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        filterState.query = "";
+        filterState.onlyReady = false;
+        saveJSON(FILTER_KEY, filterState);
+        applyPlayerFilter();
+      });
+    }
+    applyPlayerFilter();
+  }
+
+  function syncLineupInputs() {
+    const lineupEl = document.getElementById("lineupOutput");
+    const gkEl = document.getElementById("vkGkInput");
+    const capEl = document.getElementById("vkCaptainInput");
+    const subsEl = document.getElementById("vkSubsInput");
+    if (lineupEl && document.activeElement !== lineupEl) lineupEl.value = state.lineup || "";
+    if (gkEl && document.activeElement !== gkEl) gkEl.value = state.extras.gk || "";
+    if (capEl && document.activeElement !== capEl) capEl.value = state.extras.captain || "";
+    if (subsEl && document.activeElement !== subsEl) subsEl.value = state.extras.subs || "";
+  }
+
+  function initLineupAndExtras() {
+    const lineupEl = document.getElementById("lineupOutput");
+    const gkEl = document.getElementById("vkGkInput");
+    const capEl = document.getElementById("vkCaptainInput");
+    const subsEl = document.getElementById("vkSubsInput");
+    const copyBtn = document.getElementById("vkCopyFullLineupBtn");
+    const statusEl = document.getElementById("vkCopyStatus");
+
+    syncLineupInputs();
+
+    const persist = () => {
+      state.lineup = lineupEl ? lineupEl.value : "";
+      state.extras = {
+        gk: gkEl ? gkEl.value.trim() : "",
+        captain: capEl ? capEl.value.trim() : "",
+        subs: subsEl ? subsEl.value : ""
+      };
+      pushCloud({ lineup: state.lineup, extras: state.extras, updatedAt: Date.now() });
+    };
+
+    [lineupEl, gkEl, capEl, subsEl].forEach((el) => el && el.addEventListener("input", persist));
+
+    if (copyBtn) {
+      copyBtn.addEventListener("click", async () => {
+        const m = state.match || defaultMatch;
+        const header = m.opponent
+          ? `⚽ ترکیب Hormoz-United مقابل ${m.opponent} (${m.tournament || "جام دوستی"})`
+          : "⚽ ترکیب Hormoz-United (Varzesh-khargoshi46)";
+
+        const text = [
+          header,
+          state.extras.gk ? `🧤 دروازه‌بان: ${state.extras.gk}` : "",
+          state.extras.captain ? `©️ کاپیتان: ${state.extras.captain}` : "",
+          state.lineup?.trim() ? `📋 ترکیب اصلی:\n${state.lineup.trim()}` : "",
+          state.extras.subs?.trim() ? `🔄 تعویض‌های اضطراری:\n${state.extras.subs.trim()}` : ""
+        ].filter(Boolean).join("\n\n");
+
+        try {
+          const ok = await copyText(text);
+          if (statusEl) statusEl.textContent = ok ? "کپی شد." : "کپی انجام نشد.";
+        } catch (_) {
+          if (statusEl) statusEl.textContent = "خطا در کپی.";
+        }
+      });
+    }
+  }
+
+  function syncMatchInputs() {
+    const tournamentEl = document.getElementById("matchTournamentInput");
+    const opponentEl = document.getElementById("matchOpponentInput");
+    const venueEl = document.getElementById("matchVenueInput");
+    const scheduleEl = document.getElementById("matchScheduleInput");
+
+    const m = state.match || defaultMatch;
+    if (tournamentEl && document.activeElement !== tournamentEl) {
+      tournamentEl.value = m.tournament ?? defaultMatch.tournament;
+    }
+    if (opponentEl && document.activeElement !== opponentEl) opponentEl.value = m.opponent ?? "";
+    if (venueEl && document.activeElement !== venueEl) venueEl.value = m.venue ?? defaultMatch.venue;
+    if (scheduleEl && document.activeElement !== scheduleEl) scheduleEl.value = m.schedule ?? "";
+  }
+
+  function initMatchAndBackup() {
+    const tournamentEl = document.getElementById("matchTournamentInput");
+    const opponentEl = document.getElementById("matchOpponentInput");
+    const venueEl = document.getElementById("matchVenueInput");
+    const scheduleEl = document.getElementById("matchScheduleInput");
+    const copyStoryBtn = document.getElementById("vkCopyStoryBtn");
+    const storyStatus = document.getElementById("vkStoryStatus");
+
+    syncMatchInputs();
+
+    const saveMatch = () => {
+      state.match = {
+        tournament: tournamentEl ? tournamentEl.value.trim() : "",
+        opponent: opponentEl ? opponentEl.value.trim() : "",
+        venue: venueEl ? venueEl.value.trim() : "",
+        schedule: scheduleEl ? scheduleEl.value.trim() : ""
+      };
+      pushCloud({ match: state.match, updatedAt: Date.now() });
+    };
+
+    [tournamentEl, opponentEl, venueEl, scheduleEl].forEach((el) => el && el.addEventListener("input", saveMatch));
+
+    if (copyStoryBtn) {
+      copyStoryBtn.addEventListener("click", async () => {
+        const m = state.match || defaultMatch;
+        const text = [
+          `🏆 ${m.tournament || "دومین دوره جام دوستی"}`,
+          `⚽ Hormoz-United vs ${m.opponent || "حریف"}`,
+          m.schedule ? `🕒 زمان: ${m.schedule}` : "",
+          m.venue ? `📍 محل: ${m.venue}` : "",
+          "#Varzesh_khargoshi46 #HormozUnited"
+        ].filter(Boolean).join("\n");
+
+        try {
+          const ok = await copyText(text);
+          if (storyStatus) storyStatus.textContent = ok ? "متن استوری کپی شد." : "کپی انجام نشد.";
+        } catch (_) {
+          if (storyStatus) storyStatus.textContent = "خطا در کپی.";
+        }
+      });
+    }
+
+    const exportBtn = document.getElementById("vkExportJsonBtn");
+    const importInput = document.getElementById("vkImportJsonInput");
+    const resetBtn = document.getElementById("vkResetDataBtn");
+    const backupStatus = document.getElementById("vkBackupStatus");
+
+    if (exportBtn) {
+      exportBtn.addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "varzesh-khargoshi46-backup.json";
+        a.click();
+        URL.revokeObjectURL(url);
+        if (backupStatus) backupStatus.textContent = "بکاپ JSON دانلود شد.";
+      });
+    }
+
+    if (importInput) {
+      importInput.addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const data = JSON.parse(await file.text());
+          if (Array.isArray(data.players)) state.players = data.players;
+          if (typeof data.lineup === "string") state.lineup = data.lineup;
+          if (data.extras) state.extras = data.extras;
+          if (data.match) state.match = data.match;
+          if (Array.isArray(data.chat)) state.chat = data.chat;
+          renderPlayers();
+          applyPlayerFilter();
+          syncLineupInputs();
+          syncMatchInputs();
+          renderChat();
+          pushCloud();
+          if (backupStatus) backupStatus.textContent = "بکاپ بازیابی و همگام شد.";
+        } catch (_) {
+          if (backupStatus) backupStatus.textContent = "فایل JSON معتبر نیست.";
+        }
+        e.target.value = "";
+      });
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        if (!confirm("همه داده‌های تیم بازنشانی شوند؟")) return;
+        state.players = [...defaultPlayers];
+        state.lineup = "";
+        state.extras = { gk: "", captain: "", subs: "" };
+        state.match = { ...defaultMatch };
+        state.chat = [];
+        renderPlayers();
+        applyPlayerFilter();
+        syncLineupInputs();
+        syncMatchInputs();
+        renderChat();
+        pushCloud();
+      });
+    }
+  }
+
+  function renderChat() {
+    const box = document.getElementById("chatMessages");
+    if (!box) return;
+    box.innerHTML = state.chat.length
+      ? state.chat
+          .map((m) =>
+            typeof m === "string"
+              ? `<div>${m}</div>`
+              : `<div><strong>${m.sender || "تیم"}:</strong> ${m.text}</div>`
+          )
+          .join("")
+      : "<div>هنوز پیامی ثبت نشده است.</div>";
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function initChat() {
+    const form = document.getElementById("chatForm");
+    if (!form) return;
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const senderInput = document.getElementById("chatSenderInput");
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      const sender = senderInput ? senderInput.value.trim() : "";
+      if (!text) return;
+      state.chat.push({ sender: sender || "بازیکن", text, time: Date.now() });
+      input.value = "";
+      renderChat();
+      pushCloud({ chat: state.chat, updatedAt: Date.now() });
+    });
+    renderChat();
+  }
+
+  function initFirebase() {
+    if (!window.firebase || !FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey === "YOUR_API_KEY") {
+      setSyncStatus("حالت محلی (تنظیمات Firebase وارد نشده)");
+      return;
+    }
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(FIREBASE_CONFIG);
+    }
+    db = firebase.database();
+    roomRef = db.ref(ROOM_PATH);
+
+    db.ref(".info/connected").on("value", (snap) => {
+      setSyncStatus(snap.val() ? "آنلاین و همگام" : "قطع موقت / در حال اتصال");
+    });
+
+    roomRef.on("value", (snap) => {
+      const remote = snap.val();
+      if (!remote) {
+        pushCloud();
+        return;
+      }
+      isApplyingRemote = true;
+      if (Array.isArray(remote.players)) state.players = remote.players;
+      if (typeof remote.lineup === "string") state.lineup = remote.lineup;
+      if (remote.extras) state.extras = remote.extras;
+      if (remote.match) state.match = remote.match;
+      if (Array.isArray(remote.chat)) state.chat = remote.chat;
+      persistLocal();
+
+      renderPlayers();
+      applyPlayerFilter();
+      syncLineupInputs();
+      syncMatchInputs();
+      renderChat();
+      isApplyingRemote = false;
+    });
+  }
+
+  initTabs();
+  renderPlayers();
+  initAddPlayer();
+  initFilter();
+  initLineupAndExtras();
+  initMatchAndBackup();
+  initChat();
+  initFirebase();
+})();
