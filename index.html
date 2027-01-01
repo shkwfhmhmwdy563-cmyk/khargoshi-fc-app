@@ -1,75 +1,55 @@
-<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#dc2626" />
-  <title>Varzesh-khargoshi46</title>
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-  <link rel="apple-touch-icon" href="./icon-192.png" />
-  <link rel="stylesheet" href="./style.css" />
-</head>
-<body>
-  <header class="app-header">
-    <h1>Varzesh-khargoshi46</h1>
-    <nav class="tabs" aria-label="بخش‌های برنامه">
-      <button class="tab-btn active" data-tab="players-tab" type="button">بازیکنان</button>
-      <button class="tab-btn" data-tab="lineup-tab" type="button">ترکیب</button>
-      <button class="tab-btn" data-tab="chat-tab" type="button">چت تیم</button>
-    </nav>
-  </header>
+<!-- بخش بازیکنان: جستجو و فیلتر -->
+<section id="vkPlayerFilterBox" class="vk-filter-box" dir="rtl">
+  <div class="vk-filter-controls">
+    <input
+      type="search"
+      id="vkPlayerSearchInput"
+      placeholder="جستجو با نام یا شماره پیراهن..."
+      autocomplete="off"
+    />
+    <button type="button" id="vkFilterReadyBtn" aria-pressed="false">
+      فقط آماده‌ها
+    </button>
+    <button type="button" id="vkResetFilterBtn">
+      همه
+    </button>
+  </div>
+  <div id="vkFilterCount" class="vk-filter-count" aria-live="polite"></div>
+</section>
 
-  <main class="container">
-    <section id="players-tab" class="tab-panel active">
-      <form id="player-form" class="card">
-        <input id="player-name" type="text" placeholder="نام بازیکن" required />
-        <input id="player-pos" type="text" placeholder="پست (مثلاً دفاع، هافبک)" required />
-        <button type="submit">ثبت بازیکن</button>
-      </form>
+<!-- بخش ترکیب: دروازه‌بان، کاپیتان، تعویض‌های اضطراری و کپی -->
+<section id="vkLineupExtrasBox" class="vk-extras-box" dir="rtl">
+  <div class="vk-extras-row">
+    <label for="vkGkInput">دروازه‌بان (GK)</label>
+    <input
+      type="text"
+      id="vkGkInput"
+      list="playersDatalist"
+      placeholder="مثلاً: امیر ۱"
+      autocomplete="off"
+    />
+  </div>
 
-      <div class="card">
-        <input id="player-search" type="search" placeholder="جستجوی بازیکن یا پست..." />
-        <div class="roster-meta">
-          <span id="player-count">تعداد بازیکنان: 0</span>
-          <div class="chip-row" id="pos-filters">
-            <button type="button" class="chip-btn active" data-pos="all">همه</button>
-            <button type="button" class="chip-btn" data-pos="دفاع">دفاع</button>
-            <button type="button" class="chip-btn" data-pos="هافبک">هافبک</button>
-            <button type="button" class="chip-btn" data-pos="حمله">حمله</button>
-          </div>
-        </div>
-        <div id="player-list"></div>
-      </div>
-    </section>
+  <div class="vk-extras-row">
+    <label for="vkCaptainInput">کاپیتان (C)</label>
+    <input
+      type="text"
+      id="vkCaptainInput"
+      list="playersDatalist"
+      placeholder="مثلاً: حسین ۱۰"
+      autocomplete="off"
+    />
+  </div>
 
-    <section id="lineup-tab" class="tab-panel">
-      <div class="card lineup-controls">
-        <select id="formation-select">
-          <option value="futsal-5">فوتسال ۵ نفره</option>
-          <option value="field-7">چمن ۷ نفره</option>
-          <option value="field-11">چمن ۱۱ نفره</option>
-        </select>
-        <div class="lineup-actions">
-          <button id="save-lineup-btn" type="button">ذخیره ترکیب</button>
-          <button id="copy-lineup-btn" type="button" class="secondary">کپی ترکیب</button>
-        </div>
-        <div id="lineup-status">تکمیل ترکیب: 0/0</div>
-      </div>
-      <div id="pitch-slots" class="pitch-grid"></div>
-    </section>
+  <div class="vk-extras-row">
+    <label for="vkSubsInput">تعویض‌های اضطراری / ذخیره</label>
+    <textarea
+      id="vkSubsInput"
+      rows="2"
+      placeholder="مثلاً: علی ۷، رضا ۱۱، مهدی ۴"
+    ></textarea>
+  </div>
 
-    <section id="chat-tab" class="tab-panel">
-      <div id="chat-messages" class="card chat-box"></div>
-      <form id="chat-form" class="card">
-        <input id="chat-input" type="text" placeholder="پیام جدید..." required />
-        <button type="submit">ارسال</button>
-      </form>
-    </section>
-  </main>
-
-  <div id="toast" class="toast" aria-live="polite"></div>
-
-  <script type="module" src="./app.js"></script>
-</body>
-</html>
+  <button type="button" id="vkCopyFullLineupBtn">کپی ترکیب کامل</button>
+  <span id="vkCopyStatus" aria-live="polite"></span>
+</section>
