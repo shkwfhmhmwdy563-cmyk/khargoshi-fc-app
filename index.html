@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#111827" />
+  <meta name="theme-color" content="#dc2626" />
   <title>Varzesh-khargoshi46</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
@@ -30,6 +30,15 @@
 
       <div class="card">
         <input id="player-search" type="search" placeholder="جستجوی بازیکن یا پست..." />
+        <div class="roster-meta">
+          <span id="player-count">تعداد بازیکنان: 0</span>
+          <div class="chip-row" id="pos-filters">
+            <button type="button" class="chip-btn active" data-pos="all">همه</button>
+            <button type="button" class="chip-btn" data-pos="دفاع">دفاع</button>
+            <button type="button" class="chip-btn" data-pos="هافبک">هافبک</button>
+            <button type="button" class="chip-btn" data-pos="حمله">حمله</button>
+          </div>
+        </div>
         <div id="player-list"></div>
       </div>
     </section>
@@ -41,8 +50,10 @@
           <option value="field-7">چمن ۷ نفره</option>
           <option value="field-11">چمن ۱۱ نفره</option>
         </select>
-        <button id="save-lineup-btn" type="button">ذخیره ترکیب</button>
-        <button id="copy-lineup-btn" type="button">کپی ترکیب</button>
+        <div class="lineup-actions">
+          <button id="save-lineup-btn" type="button">ذخیره ترکیب</button>
+          <button id="copy-lineup-btn" type="button" class="secondary">کپی ترکیب</button>
+        </div>
         <div id="lineup-status">تکمیل ترکیب: 0/0</div>
       </div>
       <div id="pitch-slots" class="pitch-grid"></div>
@@ -56,6 +67,8 @@
       </form>
     </section>
   </main>
+
+  <div id="toast" class="toast" aria-live="polite"></div>
 
   <script type="module" src="./app.js"></script>
 </body>
