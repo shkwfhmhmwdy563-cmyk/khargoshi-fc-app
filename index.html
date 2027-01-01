@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#dc2626" />
   <title>Varzesh-khargoshi46 - Hormoz-United</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
@@ -13,6 +15,7 @@
     <nav class="vk-tabs" role="tablist">
       <button type="button" class="vk-tab active" data-tab="players">بازیکنان</button>
       <button type="button" class="vk-tab" data-tab="lineup">ترکیب</button>
+      <button type="button" class="vk-tab" data-tab="match">جام دوستی و بازی</button>
       <button type="button" class="vk-tab" data-tab="chat">چت تیمی</button>
     </nav>
   </header>
@@ -20,6 +23,8 @@
   <main class="vk-main">
     <!-- تب ۱: بازیکنان -->
     <section id="tab-players" class="vk-panel active">
+      <div id="vkPlayerStats" class="vk-stats-bar" aria-live="polite"></div>
+
       <div id="vkPlayerFilterBox" class="vk-filter-box">
         <div class="vk-filter-controls">
           <input
@@ -73,7 +78,46 @@
       </div>
     </section>
 
-    <!-- تب ۳: چت تیمی (محلی / قابل اتصال به Firebase) -->
+    <!-- تب ۳: بازی و جام دوستی + پشتیبان‌گیری -->
+    <section id="tab-match" class="vk-panel">
+      <div class="vk-card">
+        <div class="vk-extras-row">
+          <label for="matchTournamentInput">عنوان تورنمنت</label>
+          <input type="text" id="matchTournamentInput" placeholder="دومین دوره جام دوستی" />
+        </div>
+        <div class="vk-extras-row">
+          <label for="matchOpponentInput">تیم حریف</label>
+          <input type="text" id="matchOpponentInput" placeholder="مثلاً: ستارگان خرگوشی" />
+        </div>
+        <div class="vk-extras-row">
+          <label for="matchVenueInput">محل برگزاری</label>
+          <input type="text" id="matchVenueInput" placeholder="زمین چمن مصنوعی خرگوشی" />
+        </div>
+        <div class="vk-extras-row">
+          <label for="matchScheduleInput">تاریخ و ساعت</label>
+          <input type="text" id="matchScheduleInput" placeholder="مثلاً: جمعه ۱۸ دی - ساعت ۱۶:۰۰" />
+        </div>
+        <div class="vk-filter-controls">
+          <button type="button" id="vkCopyStoryBtn">کپی متن استوری Varzesh-khargoshi46</button>
+        </div>
+        <span id="vkStoryStatus" aria-live="polite"></span>
+      </div>
+
+      <div class="vk-card">
+        <strong>پشتیبان‌گیری و مدیریت داده‌های محلی</strong>
+        <div class="vk-filter-controls">
+          <button type="button" id="vkExportJsonBtn">دانلود بکاپ JSON</button>
+          <label class="vk-file-btn">
+            بازیابی JSON
+            <input type="file" id="vkImportJsonInput" accept="application/json,.json" hidden />
+          </label>
+          <button type="button" id="vkResetDataBtn" class="vk-danger-btn">ریست داده‌ها</button>
+        </div>
+        <span id="vkBackupStatus" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <!-- تب ۴: چت تیمی -->
     <section id="tab-chat" class="vk-panel">
       <div id="chatMessages" class="vk-chat-box"></div>
       <form id="chatForm" class="vk-inline-form">
