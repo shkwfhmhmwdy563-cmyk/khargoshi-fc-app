@@ -23,6 +23,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
+// تب‌ها
 const tabButtons = document.querySelectorAll(".tab-btn");
 const tabPanels = document.querySelectorAll(".tab-panel");
 tabButtons.forEach((btn) => {
@@ -34,6 +35,7 @@ tabButtons.forEach((btn) => {
   });
 });
 
+// چت تیم
 const chatList = document.getElementById("chat-messages");
 const chatForm = document.getElementById("chat-form");
 const chatInput = document.getElementById("chat-input");
@@ -59,11 +61,23 @@ if (chatForm && chatInput && chatList) {
   });
 }
 
+// بازیکنان + جستجو
 const playerForm = document.getElementById("player-form");
 const playerName = document.getElementById("player-name");
 const playerPos = document.getElementById("player-pos");
 const playerList = document.getElementById("player-list");
+const playerSearchInput = document.getElementById("player-search");
 let playersCache = [];
+
+function applyPlayerSearchFilter() {
+  const q = (playerSearchInput?.value || "").trim().toLowerCase();
+  playerList?.querySelectorAll(".player-item").forEach((row) => {
+    const matches = row.textContent.toLowerCase().includes(q);
+    row.style.display = matches ? "" : "none";
+  });
+}
+
+playerSearchInput?.addEventListener("input", applyPlayerSearchFilter);
 
 if (playerForm && playerList) {
   const pq = query(collection(db, "players"), orderBy("name", "asc"));
@@ -78,6 +92,7 @@ if (playerForm && playerList) {
       row.innerHTML = `<strong>${data.name}</strong><span>${data.pos}</span>`;
       playerList.appendChild(row);
     });
+    applyPlayerSearchFilter();
     renderPitchSlots();
   });
 
@@ -92,9 +107,12 @@ if (playerForm && playerList) {
   });
 }
 
+// ترکیب زمین + وضعیت + کپی متن
 const formationSelect = document.getElementById("formation-select");
 const pitchSlots = document.getElementById("pitch-slots");
 const saveLineupBtn = document.getElementById("save-lineup-btn");
+const copyLineupBtn = document.getElementById("copy-lineup-btn");
+const lineupStatusEl = document.getElementById("lineup-status");
 let currentLineup = {};
 
 const formations = {
@@ -102,6 +120,39 @@ const formations = {
   "field-7": ["GK", "دفاع چپ", "دفاع راست", "هافبک", "وینگر چپ", "وینگر راست", "مهاجم"],
   "field-11": ["GK", "LB", "CB1", "CB2", "RB", "CM1", "CM2", "CAM", "LW", "RW", "ST"]
 };
+
+function getCurrentLineupSummary() {
+  if (!pitchSlots || !formationSelect) {
+    return { text: "", filled: 0, total: 0, duplicates: [] };
+  }
+  const selects = Array.from(pitchSlots.querySelectorAll("select[data-slot]"));
+  const chosenNames = selects.map((s) => s.value).filter(Boolean);
+  const duplicates = chosenNames.filter((name, i) => chosenNames.indexOf(name) !== i);
+
+  const lines = selects.map((sel, idx) => {
+    const role = sel.parentElement?.querySelector("small")?.textContent || `پست ${idx + 1}`;
+    return `${role}: ${sel.value || "خالی"}`;
+  });
+
+  const text = [
+    `⚽ ترکیب Varzesh-khargoshi46 (${formationSelect.value})`,
+    ...lines
+  ].join("\n");
+
+  return {
+    text,
+    filled: chosenNames.length,
+    total: selects.length,
+    duplicates: [...new Set(duplicates)]
+  };
+}
+
+function updateLineupStatus() {
+  if (!lineupStatusEl) return;
+  const { filled, total, duplicates } = getCurrentLineupSummary();
+  const dupMsg = duplicates.length ? ` | تکراری: ${duplicates.join("، ")}` : "";
+  lineupStatusEl.textContent = `تکمیل ترکیب: ${filled}/${total}${dupMsg}`;
+}
 
 function renderPitchSlots() {
   if (!pitchSlots || !formationSelect) return;
@@ -114,15 +165,18 @@ function renderPitchSlots() {
     const options = [
       `<option value="">-- انتخاب بازیکن --</option>`,
       ...playersCache.map(
-        (p) => `<option value="${p.name}" ${currentLineup[key] === p.name ? "selected" : ""}>${p.name}</option>`
+        (p) =>
+          `<option value="${p.name}" ${currentLineup[key] === p.name ? "selected" : ""}>${p.name}</option>`
       )
     ].join("");
     card.innerHTML = `<small>${role}</small><select data-slot="${key}">${options}</select>`;
     pitchSlots.appendChild(card);
   });
+  updateLineupStatus();
 }
 
 formationSelect?.addEventListener("change", renderPitchSlots);
+pitchSlots?.addEventListener("change", updateLineupStatus);
 
 onSnapshot(doc(db, "lineups", "current"), (snap) => {
   if (snap.exists()) {
@@ -143,4 +197,22 @@ saveLineupBtn?.addEventListener("click", async () => {
     slots,
     updatedAt: serverTimestamp()
   });
+  if (lineupStatusEl) {
+    lineupStatusEl.textContent = "ترکیب ذخیره شد ✅";
+    setTimeout(updateLineupStatus, 1500);
+  }
+});
+
+copyLineupBtn?.addEventListener("click", async () => {
+  const { text } = getCurrentLineupSummary();
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    if (lineupStatusEl) {
+      lineupStatusEl.textContent = "ترکیب کپی شد ✅";
+      setTimeout(updateLineupStatus, 1500);
+    }
+  } catch {
+    prompt("متن ترکیب را کپی کن:", text);
+  }
 });
