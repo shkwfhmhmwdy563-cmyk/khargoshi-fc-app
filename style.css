@@ -6,17 +6,59 @@ body {
   color: #f3f4f6;
 }
 
+.vk-header {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.vk-header h1,
+.vk-header p {
+  margin: 0;
+}
+
+.vk-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vk-tab {
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  cursor: pointer;
+}
+
+.vk-tab.active {
+  background: #dc2626;
+  border-color: #dc2626;
+}
+
+.vk-panel {
+  display: none;
+}
+
+.vk-panel.active {
+  display: grid;
+  gap: 12px;
+}
+
 .vk-filter-box,
-.vk-extras-box {
+.vk-extras-box,
+.vk-card,
+.vk-chat-box {
   display: grid;
   gap: 10px;
-  margin: 12px 0;
   padding: 12px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.04);
 }
 
-.vk-filter-controls {
+.vk-filter-controls,
+.vk-inline-form {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -27,9 +69,9 @@ body {
   gap: 6px;
 }
 
-#vkPlayerSearchInput,
-.vk-extras-box input,
-.vk-extras-box textarea {
+input,
+select,
+textarea {
   width: 100%;
   box-sizing: border-box;
   padding: 10px;
@@ -40,14 +82,14 @@ body {
   font-family: inherit;
 }
 
-#vkPlayerSearchInput {
-  flex: 1 1 180px;
+#vkPlayerSearchInput,
+.vk-inline-form input {
+  flex: 1 1 160px;
   min-width: 0;
   width: auto;
 }
 
-.vk-filter-controls button,
-#vkCopyFullLineupBtn {
+button {
   padding: 10px 12px;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -62,6 +104,28 @@ body {
   background: #dc2626;
   border-color: #dc2626;
   color: #fff;
+}
+
+.vk-players-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.vk-player-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.vk-chat-box {
+  max-height: 260px;
+  overflow-y: auto;
 }
 
 .vk-filter-count,
