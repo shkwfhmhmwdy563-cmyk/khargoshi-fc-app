@@ -1,61 +1,62 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fa" dir="rtl">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Varzesh-khargoshi46</title>
-    <link rel="stylesheet" href="./style.css" />
-    <link rel="manifest" href="./manifest.json" />
-    <meta name="theme-color" content="#b91c1c" />
-  </head>
-  <body>
-    <header class="topbar">
-      <h1>Varzesh-khargoshi46</h1>
-      <nav class="tabs">
-        <button class="tab-btn active" data-tab="chat-section">چت</button>
-        <button class="tab-btn" data-tab="lineup-section">ترکیب تیم</button>
-        <button class="tab-btn" data-tab="squad-section">بازیکنان</button>
-      </nav>
-    </header>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#111827" />
+  <title>Varzesh-khargoshi46</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <h1>Varzesh-khargoshi46</h1>
+    <nav class="tabs" aria-label="بخش‌های برنامه">
+      <button class="tab-btn active" data-tab="players-tab" type="button">بازیکنان</button>
+      <button class="tab-btn" data-tab="lineup-tab" type="button">ترکیب</button>
+      <button class="tab-btn" data-tab="chat-tab" type="button">چت تیم</button>
+    </nav>
+  </header>
 
-    <main class="pitch">
-      <section id="chat-section" class="tab-panel active">
-        <div id="chat-messages" class="chat-box"></div>
-        <form id="chat-form" class="chat-form">
-          <input id="chat-input" type="text" placeholder="پیام خود را بنویسید..." required />
-          <button type="submit">ارسال</button>
-        </form>
-      </section>
+  <main class="container">
+    <section id="players-tab" class="tab-panel active">
+      <form id="player-form" class="card">
+        <input id="player-name" type="text" placeholder="نام بازیکن" required />
+        <input id="player-pos" type="text" placeholder="پست (مثلاً دفاع، هافبک)" required />
+        <button type="submit">ثبت بازیکن</button>
+      </form>
 
-      <section id="lineup-section" class="tab-panel">
-        <div class="lineup-controls">
-          <select id="formation-select">
-            <option value="futsal-5">فوتسال (۱+۴)</option>
-            <option value="field-7">چمن ۷ نفره</option>
-            <option value="field-11">چمن ۱۱ نفره (۴-۳-۳)</option>
-          </select>
-          <button id="save-lineup-btn" type="button">ذخیره ترکیب</button>
-        </div>
-        <div id="pitch-slots" class="pitch-slots"></div>
-      </section>
+      <div class="card">
+        <input id="player-search" type="search" placeholder="جستجوی بازیکن یا پست..." />
+        <div id="player-list"></div>
+      </div>
+    </section>
 
-      <section id="squad-section" class="tab-panel">
-        <form id="player-form" class="player-form">
-          <input id="player-name" type="text" placeholder="نام بازیکن" required />
-          <input id="player-pos" type="text" placeholder="پست (مثلاً GK، دفاع، هافبک، مهاجم)" required />
-          <button type="submit">افزودن</button>
-        </form>
-        <div id="player-list" class="player-list"></div>
-      </section>
-    </main>
+    <section id="lineup-tab" class="tab-panel">
+      <div class="card lineup-controls">
+        <select id="formation-select">
+          <option value="futsal-5">فوتسال ۵ نفره</option>
+          <option value="field-7">چمن ۷ نفره</option>
+          <option value="field-11">چمن ۱۱ نفره</option>
+        </select>
+        <button id="save-lineup-btn" type="button">ذخیره ترکیب</button>
+        <button id="copy-lineup-btn" type="button">کپی ترکیب</button>
+        <div id="lineup-status">تکمیل ترکیب: 0/0</div>
+      </div>
+      <div id="pitch-slots" class="pitch-grid"></div>
+    </section>
 
-    <script type="module" src="./app.js"></script>
-    <script>
-      if ("serviceWorker" in navigator) {
-        window.addEventListener("load", () => {
-          navigator.serviceWorker.register("./sw.js");
-        });
-      }
-    </script>
-  </body>
+    <section id="chat-tab" class="tab-panel">
+      <div id="chat-messages" class="card chat-box"></div>
+      <form id="chat-form" class="card">
+        <input id="chat-input" type="text" placeholder="پیام جدید..." required />
+        <button type="submit">ارسال</button>
+      </form>
+    </section>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
 </html>
