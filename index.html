@@ -9,15 +9,46 @@
   <body>
     <header class="topbar">
       <h1>Varzesh-khargoshi46</h1>
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="chat-section">چت</button>
+        <button class="tab-btn" data-tab="lineup-section">ترکیب تیم</button>
+        <button class="tab-btn" data-tab="squad-section">بازیکنان</button>
+      </nav>
     </header>
+
     <main class="pitch">
-      <div id="chat-messages" class="chat-box"></div>
-      <form id="chat-form" class="chat-form">
-        <input id="chat-input" type="text" placeholder="پیام خود را بنویسید..." required />
-        <button type="submit">ارسال</button>
-      </form>
+      <section id="chat-section" class="tab-panel active">
+        <div id="chat-messages" class="chat-box"></div>
+        <form id="chat-form" class="chat-form">
+          <input id="chat-input" type="text" placeholder="پیام خود را بنویسید..." required />
+          <button type="submit">ارسال</button>
+        </form>
+      </section>
+
+      <section id="lineup-section" class="tab-panel">
+        <div class="lineup-controls">
+          <select id="formation-select">
+            <option value="futsal-5">فوتسال (۱+۴)</option>
+            <option value="field-7">چمن ۷ نفره</option>
+            <option value="field-11">چمن ۱۱ نفره (۴-۳-۳)</option>
+          </select>
+          <button id="save-lineup-btn" type="button">ذخیره ترکیب</button>
+        </div>
+        <div id="pitch-slots" class="pitch-slots"></div>
+      </section>
+
+      <section id="squad-section" class="tab-panel">
+        <form id="player-form" class="player-form">
+          <input id="player-name" type="text" placeholder="نام بازیکن" required />
+          <input id="player-pos" type="text" placeholder="پست (مثلاً GK، دفاع، هافبک، مهاجم)" required />
+          <button type="submit">افزودن</button>
+        </form>
+        <div id="player-list" class="player-list"></div>
+      </section>
     </main>
+
     <script type="module" src="./app.js"></script>
   </body>
 </html>
+
 
