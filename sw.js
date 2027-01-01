@@ -1,9 +1,10 @@
-const CACHE_NAME = "vk-hormoz-united-v1";
+const CACHE_NAME = "vk-hormoz-united-v3";
 const ASSETS = [
   "./",
   "./index.html",
   "./style.css",
-  "./app.js"
+  "./app.js",
+  "./manifest.webmanifest"
 ];
 
 self.addEventListener("install", (event) => {
