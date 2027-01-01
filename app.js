@@ -3,6 +3,7 @@ import {
   getFirestore,
   collection,
   addDoc,
+  deleteDoc,
   doc,
   setDoc,
   onSnapshot,
@@ -22,6 +23,16 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+
+// پیام کوتاه (Toast)
+const toastEl = document.getElementById("toast");
+function showToast(msg) {
+  if (!toastEl) return;
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => toastEl.classList.remove("show"), 1800);
+}
 
 // تب‌ها
 const tabButtons = document.querySelectorAll(".tab-btn");
@@ -50,6 +61,7 @@ if (chatForm && chatInput && chatList) {
       item.textContent = docSnap.data().text || "";
       chatList.appendChild(item);
     });
+    chatList.scrollTop = chatList.scrollHeight;
   });
 
   chatForm.addEventListener("submit", async (e) => {
@@ -58,40 +70,81 @@ if (chatForm && chatInput && chatList) {
     if (!text) return;
     await addDoc(collection(db, "messages"), { text, createdAt: serverTimestamp() });
     chatInput.value = "";
+    showToast("پیام ارسال شد");
   });
 }
 
-// بازیکنان + جستجو
+// بازیکنان + جستجو + فیلتر پست + حذف
 const playerForm = document.getElementById("player-form");
 const playerName = document.getElementById("player-name");
 const playerPos = document.getElementById("player-pos");
 const playerList = document.getElementById("player-list");
 const playerSearchInput = document.getElementById("player-search");
+const playerCountEl = document.getElementById("player-count");
+const posFiltersEl = document.getElementById("pos-filters");
+
 let playersCache = [];
+let activePosFilter = "all";
 
 function applyPlayerSearchFilter() {
   const q = (playerSearchInput?.value || "").trim().toLowerCase();
+  let visibleCount = 0;
+
   playerList?.querySelectorAll(".player-item").forEach((row) => {
-    const matches = row.textContent.toLowerCase().includes(q);
-    row.style.display = matches ? "" : "none";
+    const posText = (row.dataset.pos || "").toLowerCase();
+    const matchesText = !q || row.textContent.toLowerCase().includes(q);
+    const matchesPos =
+      activePosFilter === "all" || posText.includes(activePosFilter.toLowerCase());
+    const show = matchesText && matchesPos;
+    row.style.display = show ? "" : "none";
+    if (show) visibleCount++;
   });
+
+  if (playerCountEl) {
+    playerCountEl.textContent = `تعداد بازیکنان: ${visibleCount}`;
+  }
 }
 
 playerSearchInput?.addEventListener("input", applyPlayerSearchFilter);
+
+posFiltersEl?.addEventListener("click", (e) => {
+  const btn = e.target.closest(".chip-btn");
+  if (!btn) return;
+  posFiltersEl.querySelectorAll(".chip-btn").forEach((b) => b.classList.remove("active"));
+  btn.classList.add("active");
+  activePosFilter = btn.dataset.pos || "all";
+  applyPlayerSearchFilter();
+});
 
 if (playerForm && playerList) {
   const pq = query(collection(db, "players"), orderBy("name", "asc"));
   onSnapshot(pq, (snapshot) => {
     playersCache = [];
     playerList.innerHTML = "";
+
     snapshot.forEach((docSnap) => {
       const data = docSnap.data();
       playersCache.push({ id: docSnap.id, ...data });
+
       const row = document.createElement("div");
       row.className = "player-item";
-      row.innerHTML = `<strong>${data.name}</strong><span>${data.pos}</span>`;
+      row.dataset.pos = data.pos || "";
+      row.innerHTML = `
+        <div class="player-info">
+          <strong>${data.name || ""}</strong>
+          <span>${data.pos || ""}</span>
+        </div>
+        <button type="button" class="remove-btn" data-id="${docSnap.id}">حذف</button>
+      `;
+
+      row.querySelector(".remove-btn")?.addEventListener("click", async () => {
+        await deleteDoc(doc(db, "players", docSnap.id));
+        showToast("بازیکن حذف شد");
+      });
+
       playerList.appendChild(row);
     });
+
     applyPlayerSearchFilter();
     renderPitchSlots();
   });
@@ -104,10 +157,11 @@ if (playerForm && playerList) {
     await addDoc(collection(db, "players"), { name, pos });
     playerName.value = "";
     playerPos.value = "";
+    showToast("بازیکن ثبت شد ✅");
   });
 }
 
-// ترکیب زمین + وضعیت + کپی متن
+// ترکیب زمین + وضعیت + هایلایت تکراری + کپی متن
 const formationSelect = document.getElementById("formation-select");
 const pitchSlots = document.getElementById("pitch-slots");
 const saveLineupBtn = document.getElementById("save-lineup-btn");
@@ -148,8 +202,15 @@ function getCurrentLineupSummary() {
 }
 
 function updateLineupStatus() {
-  if (!lineupStatusEl) return;
+  if (!lineupStatusEl || !pitchSlots) return;
   const { filled, total, duplicates } = getCurrentLineupSummary();
+  const dupSet = new Set(duplicates);
+
+  pitchSlots.querySelectorAll(".slot-card").forEach((card) => {
+    const val = card.querySelector("select[data-slot]")?.value || "";
+    card.classList.toggle("duplicate", Boolean(val && dupSet.has(val)));
+  });
+
   const dupMsg = duplicates.length ? ` | تکراری: ${duplicates.join("، ")}` : "";
   lineupStatusEl.textContent = `تکمیل ترکیب: ${filled}/${total}${dupMsg}`;
 }
@@ -158,6 +219,7 @@ function renderPitchSlots() {
   if (!pitchSlots || !formationSelect) return;
   const slots = formations[formationSelect.value] || formations["futsal-5"];
   pitchSlots.innerHTML = "";
+
   slots.forEach((role, index) => {
     const key = `slot_${index}`;
     const card = document.createElement("div");
@@ -172,6 +234,7 @@ function renderPitchSlots() {
     card.innerHTML = `<small>${role}</small><select data-slot="${key}">${options}</select>`;
     pitchSlots.appendChild(card);
   });
+
   updateLineupStatus();
 }
 
@@ -197,10 +260,8 @@ saveLineupBtn?.addEventListener("click", async () => {
     slots,
     updatedAt: serverTimestamp()
   });
-  if (lineupStatusEl) {
-    lineupStatusEl.textContent = "ترکیب ذخیره شد ✅";
-    setTimeout(updateLineupStatus, 1500);
-  }
+  showToast("ترکیب ذخیره شد ✅");
+  updateLineupStatus();
 });
 
 copyLineupBtn?.addEventListener("click", async () => {
@@ -208,10 +269,7 @@ copyLineupBtn?.addEventListener("click", async () => {
   if (!text) return;
   try {
     await navigator.clipboard.writeText(text);
-    if (lineupStatusEl) {
-      lineupStatusEl.textContent = "ترکیب کپی شد ✅";
-      setTimeout(updateLineupStatus, 1500);
-    }
+    showToast("ترکیب کپی شد ✅");
   } catch {
     prompt("متن ترکیب را کپی کن:", text);
   }
