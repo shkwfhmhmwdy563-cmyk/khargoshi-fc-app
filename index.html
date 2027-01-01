@@ -1,55 +1,66 @@
-<!-- بخش بازیکنان: جستجو و فیلتر -->
-<section id="vkPlayerFilterBox" class="vk-filter-box" dir="rtl">
-  <div class="vk-filter-controls">
-    <input
-      type="search"
-      id="vkPlayerSearchInput"
-      placeholder="جستجو با نام یا شماره پیراهن..."
-      autocomplete="off"
-    />
-    <button type="button" id="vkFilterReadyBtn" aria-pressed="false">
-      فقط آماده‌ها
-    </button>
-    <button type="button" id="vkResetFilterBtn">
-      همه
-    </button>
-  </div>
-  <div id="vkFilterCount" class="vk-filter-count" aria-live="polite"></div>
-</section>
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Varzesh-khargoshi46 - Hormoz-United</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <section id="vkPlayerFilterBox" class="vk-filter-box" dir="rtl">
+    <div class="vk-filter-controls">
+      <input
+        type="search"
+        id="vkPlayerSearchInput"
+        placeholder="جستجو با نام یا شماره پیراهن..."
+        autocomplete="off"
+      />
+      <button type="button" id="vkFilterReadyBtn" aria-pressed="false">
+        فقط آماده‌ها
+      </button>
+      <button type="button" id="vkResetFilterBtn">
+        همه
+      </button>
+    </div>
+    <div id="vkFilterCount" class="vk-filter-count" aria-live="polite"></div>
+  </section>
 
-<!-- بخش ترکیب: دروازه‌بان، کاپیتان، تعویض‌های اضطراری و کپی -->
-<section id="vkLineupExtrasBox" class="vk-extras-box" dir="rtl">
-  <div class="vk-extras-row">
-    <label for="vkGkInput">دروازه‌بان (GK)</label>
-    <input
-      type="text"
-      id="vkGkInput"
-      list="playersDatalist"
-      placeholder="مثلاً: امیر ۱"
-      autocomplete="off"
-    />
-  </div>
+  <section id="vkLineupExtrasBox" class="vk-extras-box" dir="rtl">
+    <div class="vk-extras-row">
+      <label for="vkGkInput">دروازه‌بان (GK)</label>
+      <input
+        type="text"
+        id="vkGkInput"
+        list="playersDatalist"
+        placeholder="مثلاً: امیر ۱"
+        autocomplete="off"
+      />
+    </div>
 
-  <div class="vk-extras-row">
-    <label for="vkCaptainInput">کاپیتان (C)</label>
-    <input
-      type="text"
-      id="vkCaptainInput"
-      list="playersDatalist"
-      placeholder="مثلاً: حسین ۱۰"
-      autocomplete="off"
-    />
-  </div>
+    <div class="vk-extras-row">
+      <label for="vkCaptainInput">کاپیتان (C)</label>
+      <input
+        type="text"
+        id="vkCaptainInput"
+        list="playersDatalist"
+        placeholder="مثلاً: حسین ۱۰"
+        autocomplete="off"
+      />
+    </div>
 
-  <div class="vk-extras-row">
-    <label for="vkSubsInput">تعویض‌های اضطراری / ذخیره</label>
-    <textarea
-      id="vkSubsInput"
-      rows="2"
-      placeholder="مثلاً: علی ۷، رضا ۱۱، مهدی ۴"
-    ></textarea>
-  </div>
+    <div class="vk-extras-row">
+      <label for="vkSubsInput">تعویض‌های اضطراری / ذخیره</label>
+      <textarea
+        id="vkSubsInput"
+        rows="2"
+        placeholder="مثلاً: علی ۷، رضا ۱۱، مهدی ۴"
+      ></textarea>
+    </div>
 
-  <button type="button" id="vkCopyFullLineupBtn">کپی ترکیب کامل</button>
-  <span id="vkCopyStatus" aria-live="polite"></span>
-</section>
+    <button type="button" id="vkCopyFullLineupBtn">کپی ترکیب کامل</button>
+    <span id="vkCopyStatus" aria-live="polite"></span>
+  </section>
+
+  <script src="./app.js"></script>
+</body>
+</html>
