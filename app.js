@@ -480,7 +480,7 @@
 
   function initFirestore() {
     if (!window.firebase || !FIREBASE_CONFIG.apiKey) {
-      setSyncStatus("حالت محلی (تنظیمات Firebase وارد نشده)");
+      setSyncStatus("حالت محلی (SDK لود نشده)");
       return;
     }
 
@@ -488,10 +488,11 @@
       firebase.initializeApp(FIREBASE_CONFIG);
     }
     db = firebase.firestore();
-    setSyncStatus("آنلاین و همگام (Firestore)");
+    setSyncStatus("در حال اتصال به Firestore...");
 
-    db.collection("players").orderBy("createdAt", "asc").onSnapshot(
+    db.collection("players").onSnapshot(
       (snap) => {
+        setSyncStatus(`آنلاین و همگام (${snap.size} بازیکن)`);
         isApplyingRemote = true;
         state.players = snap.docs.map((d) => {
           const data = d.data() || {};
@@ -509,7 +510,10 @@
         applyPlayerFilter();
         isApplyingRemote = false;
       },
-      () => setSyncStatus("خطا در خواندن بازیکنان")
+      (err) => {
+        console.error("Firestore error:", err);
+        setSyncStatus(`خطای اتصال: ${err.code || err.message}`);
+      }
     );
 
     db.collection("lineups").doc("current").onSnapshot(
