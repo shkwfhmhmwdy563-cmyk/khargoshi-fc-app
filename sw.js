@@ -1,4 +1,4 @@
-const CACHE_NAME = "khargoshi-fc-v5";
+const CACHE_NAME = "khargoshi-fc-v6";
 const ASSETS = [
   "./",
   "./index.html",
